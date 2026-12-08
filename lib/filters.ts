@@ -191,6 +191,9 @@ export interface Sort {
   dir: SortDir
 }
 
+/** Most rows ever shown on screen (the database enforces the same limit). */
+export const SCREEN_ROWS = 500
+
 /** CSV export: rows per request, and the most rows one export will ever contain.
  *  The database enforces the same ceiling (max_rows in er_export). */
 export const EXPORT_PAGE = 5000

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import MultiSelect from './MultiSelect'
+import { DateField, NumberField } from './Fields'
 import ResultsTable from './ResultsTable'
 import { ArrowIcon, DownloadIcon, SlidersIcon, SpinnerIcon, TableIcon } from './icons'
 import { fetchCount, fetchExportPage, fetchOptions, fetchResults, messageOf } from '@/lib/api'
@@ -12,6 +13,7 @@ import {
   EXPORT_MAX_ROWS,
   EXPORT_PAGE,
   FACETS,
+  SCREEN_ROWS,
   MORE_KEYS,
   STUDENT_MORE,
   STUDENT_PRIMARY,
@@ -22,7 +24,7 @@ import {
 import type { FacetKey, Filters, Payload, ScalarKey, SearchResponse, Sort, SortKey } from '@/lib/filters'
 import { plural } from '@/lib/format'
 
-const ROW_LIMIT = 200
+const ROW_LIMIT = SCREEN_ROWS
 
 export default function Explorer() {
   const [filters, setFilters] = useState<Filters>(emptyFilters)
@@ -162,8 +164,8 @@ export default function Explorer() {
   }
 
   // Clicking a header: first click sorts ascending, the next click reverses it.
-  // The sort is applied by the database across ALL matches (not just the 200
-  // shown), using the filters the current results were loaded with.
+  // The sort is applied by the database across ALL matches (not just the
+  // rows shown), using the filters the current results were loaded with.
   const onSort = async (k: SortKey) => {
     const cur: Sort = sort ?? { key: 'date', dir: 'desc' }
     const next: Sort = { key: k, dir: cur.key === k ? (cur.dir === 'asc' ? 'desc' : 'asc') : 'asc' }
@@ -345,7 +347,9 @@ export default function Explorer() {
             <span className={`match-dot${count === 0 ? ' is-zero' : ''}${counting ? ' is-busy' : ''}`} />
             <span className="match-text">{matchText}</span>
             {overCap && !counting && (
-              <span className="match-note">Only the {ROW_LIMIT} most recent are listed</span>
+              <span className="match-note">
+                The screen shows {ROW_LIMIT}; Export CSV includes all
+              </span>
             )}
           </div>
           <div className="buttons">
@@ -388,8 +392,9 @@ export default function Explorer() {
             <TableIcon className="empty-icon" />
             <h2>Choose your filters, then show the results</h2>
             <p>
-              Results stay hidden until you click <strong>Show results</strong>, and at most {ROW_LIMIT} rows
-              are shown on screen (the CSV export can include more). With no filters selected you will see the {ROW_LIMIT} most recent.
+              Results stay hidden until you click <strong>Show results</strong>. At most {ROW_LIMIT} rows are shown
+              on screen, but <strong>Export CSV</strong> downloads every matching result. With no filters
+              selected you will see the {ROW_LIMIT} most recent.
             </p>
           </div>
         )}
@@ -426,18 +431,23 @@ export default function Explorer() {
                   className="btn btn-export"
                   onClick={exportCsv}
                   disabled={exporting !== null || results.rows.length === 0}
-                  title={`Download all matching results as a CSV file (up to ${EXPORT_MAX_ROWS.toLocaleString('en-US')} rows)`}
+                  title={`The table shows at most ${ROW_LIMIT} results, but this downloads ALL matching results as a CSV file (up to ${EXPORT_MAX_ROWS.toLocaleString('en-US')} rows)`}
                 >
                   {exporting ? <SpinnerIcon /> : <DownloadIcon />}
-                  {exporting ?? `Export CSV${results.total > results.rows.length ? ` (${Math.min(results.total, EXPORT_MAX_ROWS).toLocaleString('en-US')} rows)` : ''}`}
+                  {exporting ??
+                    (results.total > results.rows.length
+                      ? `Export all ${Math.min(results.total, EXPORT_MAX_ROWS).toLocaleString('en-US')} results (CSV)`
+                      : 'Export CSV')}
                 </button>
               </div>
             </div>
 
             {results.total > results.rows.length && (
               <p className="cap-banner">
-                There are more matches than can be listed. Add or tighten filters to narrow the list down to
-                what you need.
+                The table shows only the first {ROW_LIMIT} of {results.total.toLocaleString('en-US')} matching
+                results. <strong>Export CSV</strong> downloads all of them
+                {results.total > EXPORT_MAX_ROWS ? ` (up to ${EXPORT_MAX_ROWS.toLocaleString('en-US')} rows)` : ''}.
+                Add or tighten filters to narrow the list down.
               </p>
             )}
             {stale && !searching && (
@@ -451,69 +461,6 @@ export default function Explorer() {
           </>
         )}
       </section>
-    </div>
-  )
-}
-
-function DateField({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string
-  value: string
-  min?: string
-  max?: string
-  onChange: (v: string) => void
-}) {
-  const id = useId()
-  return (
-    <div className="field">
-      <label className="field-label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className="control control-input"
-        type="date"
-        value={value}
-        min={min}
-        max={max}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
-  )
-}
-
-function NumberField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-}) {
-  const id = useId()
-  return (
-    <div className="field">
-      <label className="field-label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className="control control-input"
-        type="number"
-        inputMode="numeric"
-        min={0}
-        max={100}
-        step={1}
-        placeholder="0–100"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
     </div>
   )
 }

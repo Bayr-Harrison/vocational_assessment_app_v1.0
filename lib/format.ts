@@ -18,3 +18,10 @@ export function formatTime(value: string | null | undefined): string {
 export function plural(n: number, singular: string, pluralForm?: string): string {
   return `${n.toLocaleString('en-US')} ${n === 1 ? singular : (pluralForm ?? singular + 's')}`
 }
+
+/** "2026-12-02T11:30:32" -> "02 Dec 2026, 11:30" */
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) return '—'
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}:\d{2})/.exec(value)
+  return m ? `${formatDate(m[1])}, ${formatTime(m[2])}` : value
+}

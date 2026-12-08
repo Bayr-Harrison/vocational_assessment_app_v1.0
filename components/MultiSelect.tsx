@@ -3,16 +3,35 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { fetchOptions, messageOf } from '@/lib/api'
-import type { FacetConfig, OptionRow, Payload } from '@/lib/filters'
+import type { FacetKey, OptionRow, Payload } from '@/lib/filters'
 import { plural } from '@/lib/format'
 import { CheckIcon, ChevronIcon, CloseIcon, SearchIcon } from './icons'
 
+/** What a dropdown needs to know about itself (theory and practical pages share this). */
+export interface DropdownConfig {
+  key: string
+  label: string
+  placeholder: string
+  unit?: 'students' | 'exams' | 'results' | 'batches'
+}
+
+/** Loads the options for one dropdown from the database. */
+export type OptionLoader = (
+  facet: string,
+  search: string,
+  context: object,
+  values: string[] | null,
+  limit: number
+) => Promise<OptionRow[]>
+
 interface Props {
-  config: FacetConfig
+  config: DropdownConfig
   selected: string[]
   /** The OTHER active filters. The options shown are limited to what fits them. */
-  context: Payload
+  context: object
   onChange: (values: string[]) => void
+  /** Defaults to the theory page's options. */
+  load?: OptionLoader
 }
 
 interface Row {
@@ -23,8 +42,11 @@ interface Row {
 
 const POPOVER_WIDTH = 340
 
+const defaultLoader: OptionLoader = (facet, search, context, values, limit) =>
+  fetchOptions(facet as FacetKey, search, context as Payload, values, limit)
+
 /** A searchable dropdown where several values can be ticked. Options load from the database as you type. */
-export default function MultiSelect({ config, selected, context, onChange }: Props) {
+export default function MultiSelect({ config, selected, context, onChange, load }: Props) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [items, setItems] = useState<OptionRow[]>([])
@@ -56,7 +78,7 @@ export default function MultiSelect({ config, selected, context, onChange }: Pro
     const timer = setTimeout(
       async () => {
         try {
-          const rows = await fetchOptions(config.key, search, context, null, 50)
+          const rows = await (load ?? defaultLoader)(config.key, search, context, null, 50)
           if (cancelled) return
           for (const r of rows) if (r.hint) hints.current.set(r.value, r.hint)
           setItems(rows)

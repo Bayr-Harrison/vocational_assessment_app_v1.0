@@ -89,3 +89,36 @@ export function DownloadIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+export function BookIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M4 4.5A1.5 1.5 0 015.5 3H15v13H5.5A1.5 1.5 0 004 17.5v-13z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M4 17.5A1.5 1.5 0 005.5 16H15M7.5 6.5h4.5M7.5 9.5h4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function ToolsIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M12.5 4.2a3.3 3.3 0 00-3.9 4.3L3.7 13.4a1.6 1.6 0 002.3 2.3l4.9-4.9a3.3 3.3 0 004.3-3.9l-2 2-1.7-.4-.4-1.7 2-2z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function MenuIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function ChevronRightIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M5 3l4 4-4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}

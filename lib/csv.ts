@@ -1,6 +1,35 @@
 import type { ResultRow } from './filters'
+import { STAGE_LABELS } from './practical'
+import type { PrLogRow, PrResultRow } from './practical'
 
-const COLUMNS: { header: string; get: (r: ResultRow) => unknown }[] = [
+export interface CsvColumn<T> {
+  header: string
+  get: (r: T) => unknown
+}
+
+/** One CSV cell. Quotes when needed, and defuses spreadsheet formulas (=, +, -, @). */
+function cell(v: unknown): string {
+  if (v === null || v === undefined) return ''
+  let s = String(v)
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
+}
+
+export interface CsvKit<T> {
+  header: () => string
+  rows: (rows: T[]) => string
+}
+
+export function makeCsv<T>(columns: CsvColumn<T>[]): CsvKit<T> {
+  return {
+    header: () => columns.map((c) => cell(c.header)).join(',') + '\r\n',
+    rows: (rows) =>
+      rows.map((r) => columns.map((c) => cell(c.get(r))).join(',')).join('\r\n') + (rows.length ? '\r\n' : ''),
+  }
+}
+
+// ---- Theory results ---------------------------------------------------------
+const theory = makeCsv<ResultRow>([
   { header: 'Date', get: (r) => r.date },
   { header: 'Session', get: (r) => r.session },
   { header: 'Student', get: (r) => r.student_name },
@@ -18,23 +47,39 @@ const COLUMNS: { header: string; get: (r: ResultRow) => unknown }[] = [
   { header: 'Capped score', get: (r) => r.capped_score },
   { header: 'Result', get: (r) => r.result },
   { header: 'Comments', get: (r) => r.comments },
-]
+])
+export const csvHeader = theory.header
+export const csvRows = theory.rows
 
-/** One CSV cell. Quotes when needed, and defuses spreadsheet formulas (=, +, -, @). */
-function cell(v: unknown): string {
-  if (v === null || v === undefined) return ''
-  let s = String(v)
-  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s
-  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
-}
+// ---- Practical results ------------------------------------------------------
+export const prResultsCsv = makeCsv<PrResultRow>([
+  { header: 'Task date', get: (r) => r.task_date },
+  { header: 'Batch', get: (r) => r.batch },
+  { header: 'Task', get: (r) => r.task },
+  { header: 'Type', get: (r) => r.type },
+  { header: 'Batch class', get: (r) => r.class },
+  { header: 'Student', get: (r) => r.student_name },
+  { header: 'IATC ID', get: (r) => r.iatc_id },
+  { header: 'Student class', get: (r) => r.student_class },
+  { header: 'Score', get: (r) => r.score },
+  { header: 'Status', get: (r) => r.status },
+  { header: 'Received', get: (r) => r.receive_date },
+  { header: 'Assessed by', get: (r) => r.assessment_id },
+  { header: 'Sent', get: (r) => r.sent_date },
+  { header: 'Instructor', get: (r) => r.instructor_id },
+  { header: 'Batch current stage', get: (r) => r.stage },
+])
 
-export function csvHeader(): string {
-  return COLUMNS.map((c) => cell(c.header)).join(',') + '\r\n'
-}
-
-export function csvRows(rows: ResultRow[]): string {
-  return rows.map((r) => COLUMNS.map((c) => cell(c.get(r))).join(',')).join('\r\n') + (rows.length ? '\r\n' : '')
-}
+export const prLogCsv = makeCsv<PrLogRow>([
+  { header: 'Batch', get: (r) => r.batch },
+  { header: 'Stage', get: (r) => r.stage },
+  { header: 'Stage meaning', get: (r) => (r.stage != null ? STAGE_LABELS[r.stage] : '') },
+  { header: 'Reached at', get: (r) => (r.date_time ?? '').replace('T', ' ') },
+  { header: 'Task', get: (r) => r.task },
+  { header: 'Type', get: (r) => r.type },
+  { header: 'Class', get: (r) => r.class },
+  { header: 'Task date', get: (r) => r.task_date },
+])
 
 /** Starts a browser download. The BOM makes Excel read Arabic/accents correctly. */
 export function downloadCsv(parts: string[], filename: string) {
