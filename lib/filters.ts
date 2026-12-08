@@ -16,6 +16,8 @@ export type FacetKey =
   | 'qualification'
   | 'result'
   | 'type'
+  | 'attempt_index'
+  | 'score_index'
 
 export type ScalarKey = 'date_from' | 'date_to' | 'score_min' | 'score_max'
 
@@ -74,6 +76,20 @@ export const FACETS: Record<FacetKey, FacetConfig> = {
   },
   result: { key: 'result', label: 'Result', placeholder: 'All results', cascades: false, unit: 'results' },
   type: { key: 'type', label: 'Exam type', placeholder: 'All types', cascades: false, unit: 'results' },
+  attempt_index: {
+    key: 'attempt_index',
+    label: 'Attempt number',
+    placeholder: 'Any attempt',
+    cascades: false,
+    unit: 'results',
+  },
+  score_index: {
+    key: 'score_index',
+    label: 'Score index',
+    placeholder: 'Any score index',
+    cascades: false,
+    unit: 'results',
+  },
 }
 
 export const FACET_KEYS = Object.keys(FACETS) as FacetKey[]
@@ -86,12 +102,7 @@ export const CASCADE_KEYS: FacetKey[] = FACET_KEYS.filter((k) => FACETS[k].casca
 export const STUDENT_PRIMARY: FacetKey[] = ['name', 'iatc_id', 'nat_id', 'class']
 export const STUDENT_MORE: FacetKey[] = ['student_curriculum', 'specialization', 'program', 'status']
 export const EXAM_MORE: FacetKey[] = ['module', 'exam_curriculum', 'qualification', 'type']
-export const MORE_KEYS: (FacetKey | ScalarKey)[] = [
-  ...STUDENT_MORE,
-  ...EXAM_MORE,
-  'score_min',
-  'score_max',
-]
+export const MORE_KEYS: (FacetKey | ScalarKey)[] = [...STUDENT_MORE, ...EXAM_MORE]
 
 // ---- Helpers --------------------------------------------------------------
 export function emptyFilters(): Filters {
@@ -142,6 +153,7 @@ export interface ResultRow {
   exam_curriculum: string | null
   type: string | null
   attempt_index: number | null
+  score_index: number | null
   score: number
   capped_score: number | null
   result: string
@@ -153,3 +165,33 @@ export interface SearchResponse {
   limit: number
   rows: ResultRow[]
 }
+
+// ---- Sorting & export -----------------------------------------------------
+export type SortKey =
+  | 'date'
+  | 'session'
+  | 'student'
+  | 'iatc_id'
+  | 'nat_id'
+  | 'class'
+  | 'exam'
+  | 'exam_title'
+  | 'module'
+  | 'type'
+  | 'attempt'
+  | 'score_index'
+  | 'score'
+  | 'capped'
+  | 'result'
+  | 'comments'
+
+export type SortDir = 'asc' | 'desc'
+export interface Sort {
+  key: SortKey
+  dir: SortDir
+}
+
+/** CSV export: rows per request, and the most rows one export will ever contain.
+ *  The database enforces the same ceiling (max_rows in er_export). */
+export const EXPORT_PAGE = 5000
+export const EXPORT_MAX_ROWS = 50000

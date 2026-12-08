@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import Header from '@/components/Header'
 import './globals.css'
+import './neumorphic.css'
 
 export const metadata: Metadata = {
   title: 'Assessment Results | IATC Riyadh',

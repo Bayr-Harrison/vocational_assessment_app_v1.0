@@ -10,16 +10,22 @@ One page that filters the `exam_results` table, using `student_list` and `exam_l
 
 ## How it works
 
-The page never reads tables directly. It calls three database functions, defined in
-`supabase/results_explorer.sql` (already applied to the project):
+The page never reads tables directly. It calls four database functions, defined in
+`supabase/results_explorer.sql` and `supabase/results_explorer_v2.sql` (both already applied to the project):
 
 | Function | Purpose |
 |---|---|
 | `er_facet_options` | options for one dropdown, narrowed by the other filters and the search text |
 | `er_count` | number of matching results |
-| `er_search` | the results, capped at 200 rows |
+| `er_search` | the results, capped at 200 rows, sorted by any column across all matches |
+| `er_export` | rows for the CSV download, 5,000 per request, 50,000 in total |
 
 The functions return only chosen columns, never `student_list.password`.
+
+## Sorting and export
+
+- Click a column header to sort ascending, click again for descending. Sorting is done by the database across **all** matching rows, not only the 200 shown. Sortable columns are whitelisted in `er_order_by`.
+- **Export CSV** downloads every row matching the filters the results were loaded with (up to 50,000), in the current sort order. This is deliberately the one exception to the 200-row screen limit. To change it, edit `EXPORT_MAX_ROWS` in `lib/filters.ts` and `max_rows` in `er_export`.
 
 ## Adding a filter later
 

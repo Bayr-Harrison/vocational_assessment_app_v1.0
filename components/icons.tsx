@@ -72,3 +72,20 @@ export function TableIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+export function SortIcon({ className, dir }: IconProps & { dir?: 'asc' | 'desc' | null }) {
+  return (
+    <svg className={className} width="12" height="14" viewBox="0 0 12 14" fill="none" aria-hidden="true">
+      <path d="M6 1.5L2.5 5.5h7z" fill="currentColor" opacity={dir === 'asc' ? 1 : 0.28} />
+      <path d="M6 12.5L2.5 8.5h7z" fill="currentColor" opacity={dir === 'desc' ? 1 : 0.28} />
+    </svg>
+  )
+}
+
+export function DownloadIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M8 2.5v7.5M4.8 7.2L8 10.4l3.2-3.2M3 13h10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}

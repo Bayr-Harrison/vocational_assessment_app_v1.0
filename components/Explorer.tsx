@@ -3,11 +3,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import MultiSelect from './MultiSelect'
 import ResultsTable from './ResultsTable'
-import { ArrowIcon, SlidersIcon, SpinnerIcon, TableIcon } from './icons'
-import { fetchCount, fetchOptions, fetchResults, messageOf } from '@/lib/api'
+import { ArrowIcon, DownloadIcon, SlidersIcon, SpinnerIcon, TableIcon } from './icons'
+import { fetchCount, fetchExportPage, fetchOptions, fetchResults, messageOf } from '@/lib/api'
+import { csvHeader, csvRows, downloadCsv } from '@/lib/csv'
 import {
   CASCADE_KEYS,
   EXAM_MORE,
+  EXPORT_MAX_ROWS,
+  EXPORT_PAGE,
   FACETS,
   MORE_KEYS,
   STUDENT_MORE,
@@ -16,7 +19,7 @@ import {
   isActive,
   toPayload,
 } from '@/lib/filters'
-import type { FacetKey, Filters, ScalarKey, SearchResponse } from '@/lib/filters'
+import type { FacetKey, Filters, Payload, ScalarKey, SearchResponse, Sort, SortKey } from '@/lib/filters'
 import { plural } from '@/lib/format'
 
 const ROW_LIMIT = 200
@@ -28,6 +31,9 @@ export default function Explorer() {
   const [counting, setCounting] = useState(true)
   const [results, setResults] = useState<SearchResponse | null>(null)
   const [resultsKey, setResultsKey] = useState('')
+  const [resultsPayload, setResultsPayload] = useState<Payload>({})
+  const [sort, setSort] = useState<Sort | null>(null)
+  const [exporting, setExporting] = useState<string | null>(null)
   const [searching, setSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -37,6 +43,7 @@ export default function Explorer() {
   const pruneToken = useRef(0)
   const countToken = useRef(0)
   const searchToken = useRef(0)
+  const exportToken = useRef(0)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const moreId = useId()
 
@@ -142,14 +149,70 @@ export default function Explorer() {
     setSearching(true)
     setError(null)
     try {
-      const res = await fetchResults(payload)
+      const res = await fetchResults(payload, sort)
       if (id !== searchToken.current) return
       setResults(res)
       setResultsKey(forKey)
+      setResultsPayload(payload)
     } catch (e) {
       if (id === searchToken.current) setError(messageOf(e))
     } finally {
       if (id === searchToken.current) setSearching(false)
+    }
+  }
+
+  // Clicking a header: first click sorts ascending, the next click reverses it.
+  // The sort is applied by the database across ALL matches (not just the 200
+  // shown), using the filters the current results were loaded with.
+  const onSort = async (k: SortKey) => {
+    const cur: Sort = sort ?? { key: 'date', dir: 'desc' }
+    const next: Sort = { key: k, dir: cur.key === k ? (cur.dir === 'asc' ? 'desc' : 'asc') : 'asc' }
+    const id = ++searchToken.current
+    setSort(next)
+    setSearching(true)
+    setError(null)
+    try {
+      const res = await fetchResults(resultsPayload, next)
+      if (id !== searchToken.current) return
+      setResults(res)
+    } catch (e) {
+      if (id === searchToken.current) setError(messageOf(e))
+    } finally {
+      if (id === searchToken.current) setSearching(false)
+    }
+  }
+
+  // Export every row matching the filters the results were loaded with
+  // (up to EXPORT_MAX_ROWS), in the current sort order, as a CSV download.
+  const exportCsv = async () => {
+    if (!results || exporting) return
+    const id = ++exportToken.current
+    const total = Math.min(results.total, EXPORT_MAX_ROWS)
+    setError(null)
+    setExporting('Preparing…')
+    try {
+      const parts: string[] = [csvHeader()]
+      if (results.rows.length >= results.total) {
+        parts.push(csvRows(results.rows))
+      } else {
+        for (let offset = 0; offset < total; offset += EXPORT_PAGE) {
+          const page = await fetchExportPage(resultsPayload, sort, offset, Math.min(EXPORT_PAGE, total - offset))
+          if (id !== exportToken.current) return
+          parts.push(csvRows(page))
+          setExporting(`Exporting ${Math.min(offset + page.length, total).toLocaleString('en-US')} of ${total.toLocaleString('en-US')}…`)
+          if (page.length === 0) break
+        }
+      }
+      if (id !== exportToken.current) return
+      const stamp = new Date().toISOString().slice(0, 10)
+      downloadCsv(parts, `exam-results-${stamp}.csv`)
+      if (results.total > EXPORT_MAX_ROWS) {
+        flash(`Exported the first ${EXPORT_MAX_ROWS.toLocaleString('en-US')} of ${results.total.toLocaleString('en-US')} matching results. Add filters to export the rest.`)
+      }
+    } catch (e) {
+      if (id === exportToken.current) setError(messageOf(e))
+    } finally {
+      if (id === exportToken.current) setExporting(null)
     }
   }
 
@@ -158,9 +221,13 @@ export default function Explorer() {
     filtersRef.current = fresh
     pruneToken.current++
     searchToken.current++
+    exportToken.current++
+    setExporting(null)
+    setSort(null)
     setFilters(fresh)
     setResults(null)
     setResultsKey('')
+    setResultsPayload({})
     setSearching(false)
     setError(null)
     setNotice(null)
@@ -205,6 +272,17 @@ export default function Explorer() {
             <div className="grid">
               {dropdown('exam')}
               {dropdown('result')}
+              {dropdown('attempt_index')}
+              {dropdown('score_index')}
+            </div>
+          </div>
+
+          <div className="group">
+            <h2 className="group-title">
+              <span className="dot dot-date" />
+              Date &amp; score
+            </h2>
+            <div className="grid">
               <DateField
                 label="From date"
                 value={filters.date_from}
@@ -216,6 +294,16 @@ export default function Explorer() {
                 value={filters.date_to}
                 min={filters.date_from || undefined}
                 onChange={(v) => updateScalar('date_to', v)}
+              />
+              <NumberField
+                label="Minimum score"
+                value={filters.score_min}
+                onChange={(v) => updateScalar('score_min', v)}
+              />
+              <NumberField
+                label="Maximum score"
+                value={filters.score_max}
+                onChange={(v) => updateScalar('score_max', v)}
               />
             </div>
           </div>
@@ -244,21 +332,9 @@ export default function Explorer() {
               <div className="group">
                 <h2 className="group-title">
                   <span className="dot dot-exam" />
-                  Exam details &amp; score
+                  Exam details
                 </h2>
-                <div className="grid">
-                  {EXAM_MORE.map(dropdown)}
-                  <NumberField
-                    label="Minimum score"
-                    value={filters.score_min}
-                    onChange={(v) => updateScalar('score_min', v)}
-                  />
-                  <NumberField
-                    label="Maximum score"
-                    value={filters.score_max}
-                    onChange={(v) => updateScalar('score_max', v)}
-                  />
-                </div>
+                <div className="grid">{EXAM_MORE.map(dropdown)}</div>
               </div>
             </div>
           )}
@@ -313,7 +389,7 @@ export default function Explorer() {
             <h2>Choose your filters, then show the results</h2>
             <p>
               Results stay hidden until you click <strong>Show results</strong>, and at most {ROW_LIMIT} rows
-              are ever loaded. With no filters selected you will see the {ROW_LIMIT} most recent.
+              are shown on screen (the CSV export can include more). With no filters selected you will see the {ROW_LIMIT} most recent.
             </p>
           </div>
         )}
@@ -335,15 +411,27 @@ export default function Explorer() {
                   {results.rows.length === 0
                     ? 'No results found for these filters.'
                     : results.total > results.rows.length
-                      ? `Showing the ${results.rows.length} most recent of ${results.total.toLocaleString('en-US')} matching results`
-                      : `Showing all ${plural(results.rows.length, 'result')}, most recent first`}
+                      ? `Showing the first ${results.rows.length} of ${results.total.toLocaleString('en-US')} matching results${sort ? '' : ', most recent first'}`
+                      : `Showing all ${plural(results.rows.length, 'result')}${sort ? '' : ', most recent first'}`}
                 </p>
               </div>
-              {searching && (
-                <span className="refreshing">
-                  <SpinnerIcon /> Updating…
-                </span>
-              )}
+              <div className="results-tools">
+                {searching && (
+                  <span className="refreshing">
+                    <SpinnerIcon /> Updating…
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-export"
+                  onClick={exportCsv}
+                  disabled={exporting !== null || results.rows.length === 0}
+                  title={`Download all matching results as a CSV file (up to ${EXPORT_MAX_ROWS.toLocaleString('en-US')} rows)`}
+                >
+                  {exporting ? <SpinnerIcon /> : <DownloadIcon />}
+                  {exporting ?? `Export CSV${results.total > results.rows.length ? ` (${Math.min(results.total, EXPORT_MAX_ROWS).toLocaleString('en-US')} rows)` : ''}`}
+                </button>
+              </div>
             </div>
 
             {results.total > results.rows.length && (
@@ -359,7 +447,7 @@ export default function Explorer() {
               </p>
             )}
 
-            {results.rows.length > 0 && <ResultsTable rows={results.rows} />}
+            {results.rows.length > 0 && <ResultsTable rows={results.rows} sort={sort} onSort={onSort} busy={searching} />}
           </>
         )}
       </section>

@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
-import type { FacetKey, OptionRow, Payload, SearchResponse } from './filters'
+import type { FacetKey, OptionRow, Payload, ResultRow, SearchResponse, Sort } from './filters'
 
-// The app talks to the database only through three functions
-// (er_facet_options, er_count, er_search). See supabase/results_explorer.sql.
+// The app talks to the database only through four functions
+// (er_facet_options, er_count, er_search, er_export).
+// See supabase/results_explorer.sql and results_explorer_v2.sql.
 
 type Db = ReturnType<typeof createClient>
 let client: Db | null = null
@@ -62,9 +63,33 @@ export async function fetchCount(filters: Payload): Promise<number> {
   return Number(data ?? 0)
 }
 
-/** The results themselves: newest first, never more than 200 rows. */
-export async function fetchResults(filters: Payload): Promise<SearchResponse> {
-  const { data, error } = await db().rpc('er_search', { p_filters: filters, p_limit: 200 })
+/** The results themselves: never more than 200 rows, sorted across ALL matches.
+ *  With no sort chosen, newest first. */
+export async function fetchResults(filters: Payload, sort: Sort | null = null): Promise<SearchResponse> {
+  const { data, error } = await db().rpc('er_search', {
+    p_filters: filters,
+    p_limit: 200,
+    p_sort: sort?.key ?? null,
+    p_dir: sort?.dir ?? null,
+  })
   if (error) throw new Error(error.message)
   return data as SearchResponse
+}
+
+/** One page of rows for the CSV export. */
+export async function fetchExportPage(
+  filters: Payload,
+  sort: Sort | null,
+  offset: number,
+  limit: number
+): Promise<ResultRow[]> {
+  const { data, error } = await db().rpc('er_export', {
+    p_filters: filters,
+    p_sort: sort?.key ?? null,
+    p_dir: sort?.dir ?? null,
+    p_offset: offset,
+    p_limit: limit,
+  })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as ResultRow[]
 }
