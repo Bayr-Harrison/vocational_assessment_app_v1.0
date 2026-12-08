@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import MultiSelect from './MultiSelect'
+import { isStaticFacet, staticLoader } from '@/lib/staticOptions'
 import { DateField, NumberField } from './Fields'
 import ResultsTable from './ResultsTable'
 import { ArrowIcon, DownloadIcon, SlidersIcon, SpinnerIcon, TableIcon } from './icons'
@@ -239,10 +240,11 @@ export default function Explorer() {
   const dropdown = (k: FacetKey) => (
     <MultiSelect
       key={k}
-      config={FACETS[k]}
+      config={isStaticFacet(k) ? { ...FACETS[k], unit: undefined } : FACETS[k]}
       selected={filters[k]}
       context={FACETS[k].cascades ? toPayload(filters, k) : {}}
       onChange={(values) => updateFacet(k, values)}
+      load={isStaticFacet(k) ? staticLoader : undefined}
     />
   )
 

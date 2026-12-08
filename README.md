@@ -30,7 +30,7 @@ Common behaviour:
 
 The app never reads tables directly. It calls database functions (SECURITY DEFINER, callable by `anon`) defined in:
 
-- `supabase/results_explorer.sql`, `supabase/results_explorer_v2.sql`: theory page (`er_*`)
+- `supabase/results_explorer.sql`, `_v2.sql`, `_v3.sql`: theory page (`er_*`). Dropdown options come only from `student_list` / `exam_list`; Result, Type, Attempt (1-22) and Score index (1-22) are fixed lists in the app (`lib/staticOptions.ts`), so no filter ever scans `exam_results`
 - `supabase/practical_explorer.sql`: practical page (`pr_*`), indexes, the `pr_batches` view, and the 500-row cap on `er_search`
 
 All are already applied to the project. Column names used in filters and sorting come from fixed whitelists; user values are only passed as JSON parameters. Student passwords are never returned.
