@@ -30,7 +30,7 @@ Common behaviour:
 
 The app never reads tables directly. It calls database functions (SECURITY DEFINER, callable by `anon`) defined in:
 
-- `supabase/results_explorer.sql`, `_v2.sql`, `_v3.sql`: theory page (`er_*`). Dropdown options come only from `student_list` / `exam_list`; Result, Type, Attempt (1-22) and Score index (1-22) are fixed lists in the app (`lib/staticOptions.ts`), so no filter ever scans `exam_results`
+- `supabase/results_explorer.sql`, `_v2.sql`, `_v3.sql`, `_v4.sql`: theory page (`er_*`). Dropdown options come only from `student_list` / `exam_list`; Result, Type, Attempt (1-22) and Score index (1-22) are fixed lists in the app (`lib/staticOptions.ts`), so no filter ever scans `exam_results`
 - `supabase/practical_explorer.sql`: practical page (`pr_*`), indexes, the `pr_batches` view, and the 500-row cap on `er_search`
 
 All are already applied to the project. Column names used in filters and sorting come from fixed whitelists; user values are only passed as JSON parameters. Student passwords are never returned.
@@ -50,5 +50,6 @@ Set two environment variables, then deploy (pushing to `main` auto-deploys):
 ## Developer notes
 
 - `next.config.mjs` sets `typescript.ignoreBuildErrors` so a type nit cannot block a deploy. Remove it once `npm run build` has been run on a developer machine.
+- The public key's query time limit is 20 s (`alter role anon set statement_timeout`, see `results_explorer_v4.sql`).
 - Limits are `SCREEN_ROWS`, `EXPORT_PAGE`, `EXPORT_MAX_ROWS` in `lib/filters.ts` (and matching values in the SQL).
 - There is no login. Anyone with the link can query student data. Before wider sharing, add Supabase Auth and change the function grants from `anon` to `authenticated`.
