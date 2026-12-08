@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { FacetKey, OptionRow, Payload, ResultRow, SearchResponse, Sort } from './filters'
+import type { CpPayload, CpResponse, CpRow, CpSort } from './capstone'
 import type {
   PrCounts,
   PrLogResponse,
@@ -195,4 +196,59 @@ export async function fetchPrLogExport(
   })
   if (error) throw new Error(error.message)
   return (data ?? []) as PrLogRow[]
+}
+
+// ---- Capstone page ------------------------------------------------------------
+// cp_facet_options, cp_count, cp_search, cp_export. See supabase/capstone_explorer.sql.
+
+export async function fetchCpOptions(
+  facet: string,
+  search: string,
+  filters: CpPayload,
+  values: string[] | null = null,
+  limit = 50
+): Promise<OptionRow[]> {
+  const { data, error } = await db().rpc('cp_facet_options', {
+    p_facet: facet,
+    p_search: search,
+    p_filters: filters,
+    p_values: values,
+    p_limit: limit,
+  })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as OptionRow[]
+}
+
+export async function fetchCpCount(filters: CpPayload): Promise<number> {
+  const { data, error } = await db().rpc('cp_count', { p_filters: filters })
+  if (error) throw new Error(error.message)
+  return Number(data ?? 0)
+}
+
+export async function fetchCpResults(filters: CpPayload, sort: CpSort | null = null): Promise<CpResponse> {
+  const { data, error } = await db().rpc('cp_search', {
+    p_filters: filters,
+    p_limit: 500,
+    p_sort: sort?.key ?? null,
+    p_dir: sort?.dir ?? null,
+  })
+  if (error) throw new Error(error.message)
+  return data as CpResponse
+}
+
+export async function fetchCpExport(
+  filters: CpPayload,
+  sort: CpSort | null,
+  offset: number,
+  limit: number
+): Promise<CpRow[]> {
+  const { data, error } = await db().rpc('cp_export', {
+    p_filters: filters,
+    p_sort: sort?.key ?? null,
+    p_dir: sort?.dir ?? null,
+    p_offset: offset,
+    p_limit: limit,
+  })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as CpRow[]
 }

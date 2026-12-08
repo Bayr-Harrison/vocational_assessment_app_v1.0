@@ -107,6 +107,15 @@ export function ToolsIcon({ className }: IconProps) {
   )
 }
 
+export function AwardIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="8" r="4.5" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M7.2 11.8L6 17l4-2 4 2-1.2-5.2" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export function MenuIcon({ className }: IconProps) {
   return (
     <svg className={className} width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">

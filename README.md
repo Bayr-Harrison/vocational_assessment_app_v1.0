@@ -6,6 +6,7 @@ Internal web app for the Assessment department. A left-hand sidebar switches bet
 |---|---|---|
 | Theory results | `/theory` | `exam_results`, with student and exam details from `student_list` / `exam_list` |
 | Practical results | `/practical` | Batch log (`prac_log`) on top, validated results (`prac_results`) below |
+| Capstone results | `/capstone` | `capstone_results` with student details from `student_list` |
 
 Common behaviour:
 
@@ -26,11 +27,18 @@ Common behaviour:
 - Remedial batches with class `0` or `MIXED` are shown as **MIXED**.
 - Each section sorts and exports independently.
 
+## Capstone results page
+
+- One table. Filters: capstone, batch, student name, IATC ID, student class, date range. Under *More filters*: assessed by, student curriculum / specialization / program / status, score range, received and sent date ranges.
+- Student dropdowns read only `student_list`; batch, capstone and assessed-by options read `capstone_results` (small, indexed).
+- Sorting, the 500-row view and the export-everything CSV work as on the other pages. Instructor is not shown because the column is empty.
+
 ## How it works
 
 The app never reads tables directly. It calls database functions (SECURITY DEFINER, callable by `anon`) defined in:
 
 - `supabase/results_explorer.sql`, `_v2.sql`, `_v3.sql`, `_v4.sql`: theory page (`er_*`). Dropdown options come only from `student_list` / `exam_list`; Result, Type, Attempt (1-22) and Score index (1-22) are fixed lists in the app (`lib/staticOptions.ts`), so no filter ever scans `exam_results`
+- `supabase/capstone_explorer.sql`: capstone page (`cp_*`) and its indexes
 - `supabase/practical_explorer.sql`: practical page (`pr_*`), indexes, the `pr_batches` view, and the 500-row cap on `er_search`
 
 All are already applied to the project. Column names used in filters and sorting come from fixed whitelists; user values are only passed as JSON parameters. Student passwords are never returned.

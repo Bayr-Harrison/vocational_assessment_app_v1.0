@@ -1,6 +1,7 @@
 import type { ResultRow } from './filters'
 import { STAGE_LABELS } from './practical'
 import type { PrLogRow, PrResultRow } from './practical'
+import type { CpRow } from './capstone'
 
 export interface CsvColumn<T> {
   header: string
@@ -93,3 +94,17 @@ export function downloadCsv(parts: string[], filename: string) {
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
+
+// ---- Capstone results ---------------------------------------------------------
+export const cpCsv = makeCsv<CpRow>([
+  { header: 'Date', get: (r) => r.date },
+  { header: 'Batch', get: (r) => r.batch },
+  { header: 'Capstone', get: (r) => r.capstone },
+  { header: 'Student', get: (r) => r.student_name },
+  { header: 'IATC ID', get: (r) => r.iatc_id },
+  { header: 'Student class', get: (r) => r.student_class },
+  { header: 'Score', get: (r) => r.score },
+  { header: 'Received', get: (r) => r.receive_date },
+  { header: 'Assessed by', get: (r) => r.assessment_id },
+  { header: 'Sent', get: (r) => r.sent_date },
+])

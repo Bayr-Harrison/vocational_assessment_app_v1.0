@@ -3,12 +3,13 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { BookIcon, MenuIcon, ToolsIcon, CloseIcon } from './icons'
+import { AwardIcon, BookIcon, MenuIcon, ToolsIcon, CloseIcon } from './icons'
 
 // To add a page: create app/<name>/page.tsx and add one line here.
 const NAV = [
   { href: '/theory', label: 'Theory results', hint: 'Summative exams', Icon: BookIcon },
   { href: '/practical', label: 'Practical results', hint: 'Batches & task results', Icon: ToolsIcon },
+  { href: '/capstone', label: 'Capstone results', hint: 'Capstone tasks', Icon: AwardIcon },
 ]
 
 export default function Sidebar() {
